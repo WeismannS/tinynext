@@ -53,6 +53,9 @@ export const filesOf = ({ layouts, file, error, slots = [] }: RouteFile) => [
   ...slots.flatMap((slot) => [...slot.layouts, slot.file]),
 ];
 
+/** What imports a route's file: from the site's root, or as it is when it's tinynext's own. */
+export const importOf = (file: string) => (path.isAbsolute(file) ? file : "/" + file);
+
 const CODE = ["tsx", "ts", "jsx", "js"];
 const ROUTE = /^(layout|template|page|route|not-found|error|loading)\.([jt]sx?|mdx)$/;
 const IMAGES = ["ico", "svg", "png", "jpg", "jpeg", "gif"];
@@ -178,9 +181,20 @@ function deepest(defaults: Map<string, { file: string; layouts: string[] }>, sha
   }
 }
 
-/** Reads the app/ folder. */
-export function scanRoutes(root: string): Routes {
+/** Next.js's own 404 page: in the root layout, or a whole document for an app without one. */
+export interface BuiltInNotFound {
+  page: string;
+  document: string;
+}
+
+/** Reads the app/ folder. `builtIn` is the 404 page of a site without `not-found` or `global-not-found`. */
+export function scanRoutes(root: string, builtIn?: BuiltInNotFound): Routes {
   const app = findAppDir(root);
+  /** What app/ itself has, which the 404 page goes in. Set as walk() reads it. */
+  let top = null as {
+    add: (kind: RouteFile["kind"], file: string) => RouteFile;
+    layouts: string[];
+  } | null;
   const routes: RouteFile[] = [];
   const statics: StaticFile[] = [];
   const problems: string[] = [];
@@ -358,6 +372,7 @@ export function scanRoutes(root: string): Routes {
     else if (whole)
       notFound = { ...add("page", whole), layouts: [], path: "/404", pattern: "^/404$" };
     else if (missing) notFound = { ...add("page", missing), path: "/404", pattern: "^/404$" };
+    if (dir === app) top = { add, layouts: here.layouts };
 
     for (const entry of entries) {
       if (!entry.isDirectory() || /^[_.@]|^\(\.|^node_modules$/.test(entry.name)) continue;
@@ -465,6 +480,13 @@ export function scanRoutes(root: string): Routes {
         if (fs.existsSync(path.join(dir, `${name}.${type}`)))
           problems.push(`${rel(path.join(dir, name))}.${type} isn't supported.`);
   walk(app, { segments: [], layouts: [], links: { head: "" }, icons: {}, drawn: {} });
+  // Next.js's own 404 page, unless a route has the path already.
+  if (!notFound && builtIn && top && !routes.some(({ path }) => path === "/404")) {
+    const shared = top.layouts.some((file) => /\/layout\.\w+$/.test(file));
+    notFound = shared
+      ? { ...top.add("page", builtIn.page), path: "/404", pattern: "^/404$" }
+      : { ...top.add("page", builtIn.document), layouts: [], path: "/404", pattern: "^/404$" };
+  }
   const seen = new Map<string, string>();
   for (const { file, path: at } of routes) {
     const shape = at.replace(/\[([^\]]+)\]/g, (_, name: string) =>

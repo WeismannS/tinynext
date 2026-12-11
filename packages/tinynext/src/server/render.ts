@@ -130,7 +130,12 @@ export async function renderPage(
   // A component above the page, so an error in an async component reaches the caller.
   const Page = () => tree;
   const { rest, title } = takeHead(await renderToStringAsync(h(Page, null)), current.hints);
-  const head = await tags;
+  const own = await tags;
+  // A 404 page isn't indexed, as in Next.js, unless its metadata says otherwise.
+  const head =
+    status === 404 && !/<meta name="robots"/.test(own)
+      ? own + '<meta name="robots" content="noindex">'
+      : own;
   const html = nameTransitions(name(rest));
   const live = [...html.matchAll(LIVE)].map(([, id]) => id!);
   // One in a client component isn't a live part.

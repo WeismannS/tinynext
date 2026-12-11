@@ -321,3 +321,11 @@ test("dist is all it needs, and Bun runs its handler", async () => {
   expect(await (await fetch(`${bun.origin}/about`)).text()).toContain("<p>about");
   expect(await (await fetch(`${bun.origin}/hello/Ada`)).text()).toContain("hello Ada");
 });
+
+test("without not-found, a server answers with Next.js's 404 page", async () => {
+  const bare = await build({ "app/page.tsx": page("<p />") }, { server: true });
+  const own = await run("node", path.join(bare.dir, "dist/server/index.js"));
+  const missing = await fetch(`${own.origin}/not/here`);
+  expect(missing.status).toBe(404);
+  expect(await missing.text()).toContain("This page could not be found.");
+});

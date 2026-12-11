@@ -818,7 +818,7 @@ export default async function Page() { return <p>{(await cookies()).size}</p>; }
     ],
   );
   const { assets } = JSON.parse(site.config()) as { assets: { runWorkerFirst: string[] } };
-  expect(assets.runWorkerFirst).toEqual(["!/api/docs", "/*", "!/assets/*", "!/"]);
+  expect(assets.runWorkerFirst).toEqual(["!/api/docs", "/*", "!/assets/*", "!/", "!/404"]);
 });
 
 test("a package's server code for tinynext", async () => {
@@ -1098,6 +1098,58 @@ test("global-not-found is the 404 page, without the layouts", async () => {
     "app/global-not-found.tsx": page("<html><body>gone</body></html>"),
   });
   expect(site.read("404.html")).toContain("<body>gone</body>");
+});
+
+test("without not-found, the 404 page is Next.js's, in the root layout", async () => {
+  const site = await build({ "app/page.tsx": page("<p />") });
+  const [head, body] = site.read("404.html").split("</head>");
+  expect(head).toContain("<title>404: This page could not be found.</title>");
+  expect(head).toContain('<html lang="en">');
+  expect(body).toContain('class="next-error-h1">404</h1>');
+  expect(body).toContain("This page could not be found.</h2>");
+  expect(head).toContain('<meta name="robots" content="noindex">');
+  expect(site.scripts()).toEqual([]);
+});
+
+test("without a root layout of its own, Next.js's 404 page is a whole document", async () => {
+  const layout = `export default ({ children }) => <html><body>{children}</body></html>;`;
+  const site = await build({
+    "app/(a)/layout.tsx": layout,
+    "app/(a)/page.tsx": page("<p />"),
+    "app/(b)/layout.tsx": layout,
+    "app/(b)/b/page.tsx": page("<p />"),
+  });
+  const html = site.read("404.html");
+  expect(html).toContain("<title>404: This page could not be found.</title>");
+  expect(html).toMatch(/<body><div style=/);
+});
+
+test("a 404.html of the site's own stays the 404 page", async () => {
+  const kept = await build({ "app/page.tsx": page("<p />"), "public/404.html": "<p>mine</p>" });
+  expect(kept.read("404.html")).toBe("<p>mine</p>");
+  const routed = await build({
+    "app/page.tsx": page("<p />"),
+    "app/404/page.tsx": page("<p>routed</p>"),
+  });
+  expect(routed.read("404.html")).toContain("<p>routed</p>");
+});
+
+test("a site's own not-found isn't indexed either, unless its metadata says so", async () => {
+  const site = await build({
+    "app/page.tsx": page("<p />"),
+    "app/not-found.tsx": page("<p>gone</p>"),
+  });
+  expect(site.read("404.html")).toContain('<meta name="robots" content="noindex">');
+  const indexed = await build({
+    "app/page.tsx": page("<p />"),
+    "app/not-found.tsx": page(
+      "<p>gone</p>",
+      "export const metadata = { robots: { index: true } };",
+    ),
+  });
+  const html = indexed.read("404.html");
+  expect(html).toContain('<meta name="robots" content="index">');
+  expect(html).not.toContain("noindex");
 });
 
 test("a route.ts that revalidates without a server is built once", async () => {
