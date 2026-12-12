@@ -11,7 +11,7 @@
     },
     "packages/create-tinynext": {
       "name": "create-tinynext",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "bin": {
         "create-tinynext": "dist/index.mjs",
       },
@@ -32,7 +32,7 @@
     },
     "packages/tinynext": {
       "name": "tinynext",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "bin": {
         "tinynext": "./dist/cli.js",
       },
