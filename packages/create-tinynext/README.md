@@ -6,7 +6,7 @@ Creates a [tinynext](https://tinynext.dev) site. Write Next.js, ship zero JavaSc
 npm create tinynext
 ```
 
-Needs Node 24+.
+<sub>Needs Node 24+.</sub>
 
 The command asks for the folder, whether to use Tailwind CSS, and whether the site is for Cloudflare Workers. This asks nothing:
 

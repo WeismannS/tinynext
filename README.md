@@ -20,7 +20,7 @@ Write Next.js, ship zero JavaScript by default. Pages render to static HTML at b
 npm create tinynext
 ```
 
-Needs Node 24+. For agents, see [`docs/agents.md`](https://tinynext.dev/docs/agents.md).
+<sub>Needs Node 24+. For agents, see [`docs/agents.md`](https://tinynext.dev/docs/agents.md).</sub>
 
 ### Migrate from Next.js
 
