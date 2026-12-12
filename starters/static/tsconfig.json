@@ -1,1 +1,4 @@
-{ "extends": "tinynext/tsconfig" }
+{
+  "extends": "tinynext/tsconfig",
+  "compilerOptions": { "paths": { "@/*": ["./*"] } }
+}

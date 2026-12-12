@@ -1,4 +1,5 @@
 {
   "extends": "tinynext/tsconfig",
+  "compilerOptions": { "paths": { "@/*": ["./*"] } },
   "include": ["**/*.ts", "**/*.tsx", ".cloudflare/types"]
 }

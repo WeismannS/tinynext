@@ -47,6 +47,10 @@ describe.each(["static", "workers"])("%s", (site) => {
     expect(devDependencies.tailwindcss).toBe("^4");
     expect("cf" in devDependencies).toBe(workers);
     expect("deploy" in scripts).toBe(workers);
+    // shadcn's CLI reads paths only from the site's own tsconfig.
+    expect(JSON.parse(read(`${site}/tsconfig.json`)).compilerOptions.paths).toEqual({
+      "@/*": ["./*"],
+    });
     expect(read(`${site}/.gitignore`)).toContain(".tinynext/");
     expect(read(`${site}/AGENTS.md`).includes("npm run deploy")).toBe(workers);
     if (workers) expect(read("workers/cloudflare.config.ts")).toContain('name: "workers"');

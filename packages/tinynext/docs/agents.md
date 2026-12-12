@@ -127,7 +127,7 @@ Without one, a component on the screen starts as soon as its code is there, and 
 
 The build prints the JavaScript and CSS each page loads with itself and later, gzipped. `tinynext({ budget: { js: 20, css: 10 } })`, in KB, stops it when a page loads more. Components without `hydrate` count with all they bring, since they could be on the screen, and those with `"use"`, `"visible"` or `"idle"` don't, unless they're small and in the script of one that does.
 
-Server components can use a package's client components straight away, such as `ThemeProvider` from `next-themes` or Base UI's `Accordion.Root`. shadcn's components work as they are.
+Server components can use a package's client components straight away, such as `ThemeProvider` from `next-themes` or Base UI's `Accordion.Root`. shadcn's components work as they are with Base UI, its default. Use Base UI over Radix: under Preact, Radix's Tooltip closes right after opening, and its Select, Popover and DropdownMenu misbehave.
 
 React libraries work, through `preact/compat`, which is in a page's JavaScript only when something uses it: about 4 KB for a library, and about 1.2 KB of it when your own code does what the build can't rewrite, such as spreading props on an input. The build writes the rest of what React does differently the way Preact does it. Libraries that use what React 19 added, such as `useOptimistic` in `nuqs`, get it too.
 
