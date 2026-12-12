@@ -42,6 +42,9 @@ describe.each(["static", "workers"])("%s", (site) => {
     );
     expect(name).toBe(site);
     expect(dependencies.tinynext).toBe(`^${tinynext.version}`);
+    expect(devDependencies["vite-plus"]).toBe(tinynext.devDependencies["vite-plus"]);
+    expect(devDependencies.vite).toBe(tinynext.devDependencies.vite);
+    expect(devDependencies.tailwindcss).toBe("^4");
     expect("cf" in devDependencies).toBe(workers);
     expect("deploy" in scripts).toBe(workers);
     expect(read(`${site}/.gitignore`)).toContain(".tinynext/");
@@ -56,6 +59,10 @@ describe.each(["static", "workers"])("%s", (site) => {
     const page = read(`${site}/${out}/index.html`);
     expect(page).toContain("edit app/page.tsx");
     expect(page).not.toMatch(/<script(?! type="speculationrules")/);
+    const css = fs
+      .readdirSync(path.join(made, site, out, "assets"))
+      .find((file) => file.endsWith(".css"));
+    expect(read(`${site}/${out}/assets/${css}`)).toContain(".text-3xl");
   });
 
   it("passes its check", { timeout: 60000 }, () => {
@@ -82,8 +89,20 @@ it("has the same pages in both starters", () => {
   for (const file of ["app/layout.tsx", "app/page.tsx", "app/globals.css"])
     expect(read("workers", file)).toBe(read("static", file));
   // Workers has no server of its own to start.
-  const notes = read("static", "AGENTS.md").replace(/^\| Start .*\n/m, "");
+  const notes = read("static", "AGENTS.md").replace(/^- Start .*\n/m, "");
   expect(read("workers", "AGENTS.md").startsWith(notes)).toBe(true);
+});
+
+it("leaves Tailwind out when asked", { timeout: 60000 }, () => {
+  expect(create("plain", "--no-tailwind", "--no-install").status).toBe(0);
+  expect(JSON.parse(read("plain/package.json")).devDependencies).not.toHaveProperty("tailwindcss");
+  expect(read("plain/vite.config.ts") + read("plain/app/globals.css")).not.toContain("tailwind");
+  expect(read("plain/app/page.tsx")).not.toContain("className");
+  fs.symlinkSync(packages, path.join(made, "plain", "node_modules"));
+  for (const command of ["build", "check"]) {
+    const done = run(path.join(bin, "vp"), [command], path.join(made, "plain"));
+    expect(done.status, done.output).toBe(0);
+  }
 });
 
 it("keeps folders with files in them", () => {

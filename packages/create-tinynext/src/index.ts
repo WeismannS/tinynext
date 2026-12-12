@@ -33,7 +33,7 @@ async function create() {
     note(nextSteps(dir, values.install), copy.next);
     return outro(left.length ? copy.convertedLeft : copy.outro);
   }
-  const site = await ask(given, values.workers);
+  const site = await ask(given, values.tailwind, values.workers);
   makeSite(site);
   log.success(copy.made(site.folder, site.workers));
   if (values.install) install(site.dir, site.folder);

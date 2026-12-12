@@ -10,6 +10,7 @@ export const args = () => {
       allowNegative: true,
       options: {
         workers: { type: "boolean" },
+        tailwind: { type: "boolean" },
         install: { type: "boolean", default: true },
         help: { type: "boolean", short: "h" },
       },

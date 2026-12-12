@@ -4,15 +4,15 @@ Next.js App Router files on Preact, built by Vite. Before writing code, read `no
 
 - The `react` and `next` packages aren't installed and don't need to be. Their imports (`react`, `next/link`, `next/image`, `next/font/google`, …) get Preact and tinynext.
 - Pages are static HTML. Put `"use client"` only in the small components that need the browser, not in pages: each one adds JavaScript.
-- `vite.config.ts` has the options, as there's no `next.config`. Middleware and ISR aren't supported. The build says so when a site uses something that isn't.
-- Cookies, headers, server actions and other code for each request need a server: `tinynext({ server: true })` for Node.js and others, or `tinynext({ workers: true })` for Cloudflare Workers. Read them in a component inside `<Suspense>` and the rest of the page stays static.
+- `vite.config.ts` has the options, as there's no `next.config`. The build says so when a site uses something that isn't supported.
+- Cookies, headers, server actions, middleware, `revalidate` and other code for each request need a server: `tinynext({ server: true })` for Node.js and others, or `tinynext({ workers: true })` for Cloudflare Workers. Read them in a component inside `<Suspense>` and the rest of the page stays static.
 
-|                                  |                                         |
-| -------------------------------- | --------------------------------------- |
-| Run                              | `npm run dev`                           |
-| Check formatting, lint and types | `npm run check`                         |
-| Format                           | `npm run format`                        |
-| Build                            | `npm run build`, then `npm run preview` |
+## Commands
+
+- Run: `npm run dev`
+- Check formatting, lint and types: `npm run check`
+- Format: `npm run format`
+- Build: `npm run build`, then `npm run preview`
 
 ## Cloudflare Workers
 

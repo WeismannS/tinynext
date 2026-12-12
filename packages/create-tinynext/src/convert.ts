@@ -2,12 +2,11 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-import tinynext from "../../tinynext/package.json" with { type: "json" };
 import { fromWrangler, isPlainVinextConfig, rewriteEntry, withoutVinext } from "./cloudflare.ts";
 import { commands } from "./make.ts";
 import { managerFiles } from "./manager.ts";
 import { CONFIG_FILES, readNextConfig } from "./next-config.ts";
-import { IGNORED, starterDir } from "./starter.ts";
+import { IGNORED, setVersions, starterDir } from "./starter.ts";
 
 /** Where it runs: static files, Cloudflare Workers, or a Node.js server. */
 export type Target = "static" | "workers" | "server";
@@ -206,12 +205,13 @@ const setPackage = (dir: string, target: Target) => {
     delete site.dependencies?.[name];
     delete site.devDependencies?.[name];
   }
-  site.dependencies = {
-    ...site.dependencies,
-    ...starter.dependencies,
-    tinynext: `^${tinynext.version}`,
-  };
-  site.devDependencies = { ...site.devDependencies, ...starter.devDependencies };
+  site.dependencies = { ...site.dependencies, ...starter.dependencies };
+  const devDependencies = { ...starter.devDependencies };
+  // The site keeps its own Tailwind, or none.
+  delete devDependencies.tailwindcss;
+  delete devDependencies["@tailwindcss/vite"];
+  site.devDependencies = { ...site.devDependencies, ...devDependencies };
+  setVersions(site);
   if (tailwind4) site.devDependencies["@tailwindcss/vite"] = tailwind!;
   const scripts = (site.scripts ??= {});
   for (const [name, command] of Object.entries(scripts)) {

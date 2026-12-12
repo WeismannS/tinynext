@@ -11,14 +11,16 @@
     "format": "vp check --fix"
   },
   "dependencies": {
-    "preact": "^11.3.0",
-    "tinynext": "^0.2.1"
+    "preact": "^11",
+    "tinynext": "^0.2"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
-    "vite-plus": "1.10.0"
+    "@tailwindcss/vite": "^4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4",
+    "vite": "npm:@voidzero-dev/vite-plus-core@^8",
+    "vite-plus": "^1"
   },
   "engines": {
     "node": ">=24.11"

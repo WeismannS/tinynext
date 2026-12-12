@@ -4,6 +4,7 @@ import { manager } from "./manager.ts";
 export const copy = {
   intro: "tinynext",
   folder: { message: "What's the site called?", fallback: "my-site" },
+  tailwind: "Use Tailwind CSS?",
   workers: "Deploy to Cloudflare Workers?",
   made: (folder: string, workers: boolean) =>
     `Created ${folder}${workers ? " for Cloudflare Workers" : ""}`,
@@ -29,6 +30,7 @@ export const copy = {
 Makes a site. In a terminal it asks for what's left out.
 In a Next.js, OpenNext or vinext site's folder, it converts that site.
 
+  --no-tailwind Leaves out Tailwind CSS
   --workers     For Cloudflare Workers, or --no-workers for static files on any host
   --no-install  Leaves out installing its packages
   -h, --help    Shows this

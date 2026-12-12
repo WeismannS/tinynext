@@ -19,7 +19,7 @@ Node 24 or later.
 npm create tinynext
 ```
 
-It asks whether the site is for Cloudflare Workers, and `npm create tinynext -- --workers` doesn't ask. The site uses [Vite+](https://viteplus.dev): `npm run check` checks formatting, lint and types. Or start from nothing:
+It asks whether to use Tailwind CSS, set up with its Vite plugin as Tailwind's docs do it, and whether the site is for Cloudflare Workers. `--no-tailwind` and `--workers` (or `--no-workers`) answer for it. The site uses [Vite+](https://viteplus.dev): `npm run check` checks formatting, lint and types. Or start from nothing:
 
 ```bash
 npm install tinynext preact
@@ -129,7 +129,7 @@ The build prints the JavaScript and CSS each page loads with itself and later, g
 
 Server components can use a package's client components straight away, such as `ThemeProvider` from `next-themes` or Base UI's `Accordion.Root`. shadcn's components work as they are.
 
-React libraries work, through `preact/compat`, which is in a page's JavaScript only when something uses it. Without it there's about 1.3 KB less. Libraries that use what React 19 added, such as `useOptimistic` in `nuqs`, get it too.
+React libraries work, through `preact/compat`, which is in a page's JavaScript only when something uses it: about 4 KB for a library, and about 1.2 KB of it when your own code does what the build can't rewrite, such as spreading props on an input. The build writes the rest of what React does differently the way Preact does it. Libraries that use what React 19 added, such as `useOptimistic` in `nuqs`, get it too.
 
 `useSearchParams()` is empty in the HTML, which is the same for everyone, and has its values once the browser has the page.
 

@@ -39,10 +39,18 @@ const askFolder = async (given: string | undefined) => {
 const askWorkers = async (given: boolean | undefined) =>
   given ?? (interactive && asked(await confirm({ message: copy.workers, initialValue: false })));
 
+const askTailwind = async (given: boolean | undefined) =>
+  given ?? (!interactive || asked(await confirm({ message: copy.tailwind })));
+
 export type Site = Awaited<ReturnType<typeof ask>>;
 
 /** What to make: from the command line, or asked for what it leaves out. */
-export const ask = async (folder: string | undefined, workers: boolean | undefined) => ({
+export const ask = async (
+  folder: string | undefined,
+  tailwind: boolean | undefined,
+  workers: boolean | undefined,
+) => ({
   ...(await askFolder(folder)),
+  tailwind: await askTailwind(tailwind),
   workers: await askWorkers(workers),
 });
