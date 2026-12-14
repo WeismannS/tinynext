@@ -44,7 +44,7 @@ export function loadVirtual(site: Site, id: string, environment: string): string
     );
   switch (name) {
     case "worker":
-      return `export { default } from "virtual:tinynext/app";`;
+      return `export { default } from "virtual:tinynext/app";\n${site.dev ? ACCEPT : ""}`;
     case "handler":
       return `import app from "virtual:tinynext/app";
 import { serve } from ${text(runtime("server/files"))};
@@ -171,7 +171,7 @@ routes: [${kept.map(code).join(", ")}],
 notFound: ${notFound && has(notFound) ? code(notFound) : "null"},
 actions: {${actions.join(", ")}},${middleware ? `\nmiddleware: middleware(${load(middleware)}, ${text(site.assetsDir)}),` : ""}
 });
-${site.dev ? hot : ""}`;
+${site.dev && !site.workers ? ACCEPT : ""}`;
   }
 }
 
@@ -247,11 +247,8 @@ const devTags = `export function tagsFor(route, page) {
   };
 }`;
 
-/** What the server's code says in dev when its old version is dropped. */
-export const DROPPED = "tinynext:dropped";
-
-const hot = `for (const event of ["vite:beforeFullReload", "vite:afterUpdate"])
-  import.meta.hot?.on(event, () => import.meta.hot.send("${DROPPED}"));`;
+// What the server imports for each request, so an edit runs again only what it changed, as Vite recommends.
+const ACCEPT = "\nimport.meta.hot?.accept();";
 
 export const scriptKey = (site: Site, islands: string[]) => {
   if (!islands.length && !site.routes().instrumentation) return null;

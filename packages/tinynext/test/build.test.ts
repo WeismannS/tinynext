@@ -1,6 +1,10 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import { afterAll, expect, test } from "vite-plus/test";
 
-import { directiveOf } from "../src/plugin/sources.ts";
+import { directiveOf, scanSources } from "../src/plugin/sources.ts";
 import { build, clear, page } from "./site.ts";
 
 afterAll(clear);
@@ -307,8 +311,28 @@ export default function Page() {
   const code = site.scripts().map((file) => site.read(`assets/${file}`));
   expect([site.read("index.html"), ...code].join()).toContain("import React, { useState } from");
   // 60 comments took longer than anyone would wait.
-  expect(directiveOf("/* a */\n".repeat(60) + "code")).toBe(undefined);
-  expect(directiveOf("/* a **/ // b\n'use strict'; \"use client\"")).toBe("client");
+  expect(directiveOf("a.ts", "/* a */\n".repeat(60) + "code")).toBe(undefined);
+  expect(directiveOf("a.ts", "/* a **/ // b\n'use strict'; \"use client\"")).toBe("client");
+});
+
+test("imports in comments and strings aren't imports", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "scan-"));
+  fs.writeFileSync(
+    path.join(root, "page.tsx"),
+    `// import Gone from "commented";\nconst text = "import Said from 'said'";\nimport { Card, helper } from "ui";\nexport { Badge } from "ui";`,
+  );
+  fs.writeFileSync(
+    path.join(root, "post.mdx"),
+    `import Chart from "charts";\n\nWrite import Prose from "prose" to use it.`,
+  );
+  const { packages } = scanSources(root, []);
+  fs.rmSync(root, { recursive: true });
+  expect(new Map(packages)).toEqual(
+    new Map([
+      ["ui", ["Card", "Badge"]],
+      ["charts", ["default"]],
+    ]),
+  );
 });
 
 test.each([

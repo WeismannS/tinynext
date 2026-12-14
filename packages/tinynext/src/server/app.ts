@@ -2,7 +2,6 @@ import { dev, host, resizes, server } from "virtual:tinynext/env";
 import { tagsFor } from "virtual:tinynext/tags";
 
 import type { Live } from "../client/live.js";
-import { RETRY } from "../document.js";
 import { handleAction } from "./actions.js";
 import { callRoute, draw, metadataResponse, redirectTo } from "./handlers.js";
 import { resize } from "./image.js";
@@ -184,7 +183,7 @@ function devError(error: unknown) {
   const { message, stack } = error instanceof Error ? error : new Error(String(error));
   const data = JSON.stringify({ message, stack }).replace(/</g, "\\u003c");
   return new Response(
-    `<!doctype html><meta charset="utf-8"><title>Error</title><script type="module">import { ErrorOverlay, createHotContext } from "/@vite/client"; document.body.append(new ErrorOverlay(${data})); createHotContext("/").on("${RETRY}", () => location.reload())</script><body><noscript><pre>${stack?.replace(/</g, "&lt;")}</pre></noscript>`,
+    `<!doctype html><meta charset="utf-8"><title>Error</title><script type="module">import { ErrorOverlay } from "/@vite/client"; document.body.append(new ErrorOverlay(${data}))</script><body><noscript><pre>${stack?.replace(/</g, "&lt;")}</pre></noscript>`,
     { status: 500, headers: { "content-type": HTML } },
   );
 }

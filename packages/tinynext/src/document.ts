@@ -59,6 +59,3 @@ export function toDocument(page: Rendered, tags: Tags) {
     html.slice(foot),
   ].join("");
 }
-
-/** What a page that failed in dev is told when it may work again. */
-export const RETRY = "tinynext:retry";

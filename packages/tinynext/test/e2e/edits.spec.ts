@@ -151,6 +151,31 @@ export default function Page() { return <Counter label={() => "x"} />; }`,
   errors.length = 0;
 });
 
+test("a file made after what imports it", async ({ page, errors }, info) => {
+  const dir = file(info, "app/later");
+  write(
+    info,
+    "app/later/page.tsx",
+    `import { Later } from "./later";
+export default function Page() { return <Later />; }`,
+  );
+  await expect(async () => {
+    expect(await open(page, "/later")).toBe(500);
+  }).toPass({ timeout: 10000 });
+  write(
+    info,
+    "app/later/later.tsx",
+    `"use client";
+export function Later() { return <h1>Later</h1>; }`,
+  );
+  await expect(async () => {
+    expect(await open(page, "/later")).toBe(200);
+    await expect(page.locator("h1")).toHaveText("Later", { timeout: 500 });
+  }).toPass({ timeout: 10000 });
+  fs.rmSync(dir, { recursive: true });
+  errors.length = 0;
+});
+
 test("a directive added to a file", async ({ page, errors }, info) => {
   test.skip(info.project.name !== "workers edits");
   const dir = file(info, "app/late");

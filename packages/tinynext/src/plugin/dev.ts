@@ -4,18 +4,17 @@ import { pathToFileURL } from "node:url";
 import type {
   DepOptimizationOptions,
   EnvironmentModuleNode,
+  Plugin,
   PreviewServer,
   Rolldown,
   RunnableDevEnvironment,
   ViteDevServer,
 } from "vite";
 
-import { RETRY } from "../document.js";
 import type { App } from "../server/app.js";
 import { listener, send, toRequest } from "../server/node.js";
 import type { Handler } from "../server/node.js";
 import type { Site } from "./site.js";
-import { DROPPED } from "./virtual.js";
 
 export const STYLES = /\.(css|scss|sass|less|styl|stylus|pcss|postcss)$/;
 
@@ -80,36 +79,6 @@ export async function previewNode({ middlewares }: PreviewServer, outDir: string
   middlewares.use(listener(handler).listen);
 }
 
-/** Reloads pages once the server has dropped its old code, which a Worker does in its own time. */
-export function reloader({ environments: { client, ssr } }: ViteDevServer) {
-  let waiting = 0;
-  let timer: NodeJS.Timeout | undefined;
-  const reload = () => client!.hot.send({ type: "full-reload" });
-  ssr!.hot.on(DROPPED, () => {
-    if (!waiting) return;
-    if (!--waiting) clearTimeout(timer);
-    reload();
-  });
-  // Vite has bundled a package it just found. So the page that brought it may have failed, and in
-  // workerd the next one too, which has some of the old code.
-  const send = ssr!.hot.send.bind(ssr!.hot) as (...args: unknown[]) => void;
-  ssr!.hot.send = (...args: unknown[]) => {
-    const [message] = args as [{ type?: string; path?: string }];
-    if (message.type === "full-reload" && message.path === "*")
-      for (const wait of [500, 1500]) setTimeout(() => client!.hot.send(RETRY), wait);
-    send(...args);
-  };
-  return () => {
-    waiting++;
-    clearTimeout(timer);
-    // Code that was never loaded isn't dropped.
-    timer = setTimeout(() => {
-      waiting = 0;
-      reload();
-    }, 300);
-  };
-}
-
 /** Whether the page reloads: when a file only the server has changes. Prefresh updates client components. */
 export function reloads(site: Site, modules: EnvironmentModuleNode[]) {
   const seen = new Set<EnvironmentModuleNode>();
@@ -121,6 +90,32 @@ export function reloads(site: Site, modules: EnvironmentModuleNode[]) {
     return [...module.importers].some(rendered);
   };
   return modules.some((module) => !(module.file && STYLES.test(module.file)) && rendered(module));
+}
+
+/** Vite tries again the browser's modules with an import it didn't find once a file is made, but not the server's: this does. */
+export function unresolved(): Plugin {
+  const importers = new Set<string>();
+  return {
+    name: "tinynext:unresolved",
+    apply: "serve",
+    applyToEnvironment: ({ name }) => name === "ssr",
+    resolveId: {
+      order: "post",
+      handler(_, importer) {
+        if (importer) importers.add(importer);
+      },
+    },
+    hotUpdate: {
+      order: "pre",
+      handler({ type, modules }) {
+        if (type !== "create" || !importers.size) return;
+        const { moduleGraph } = this.environment;
+        const failed = [...importers].flatMap((id) => moduleGraph.getModuleById(id) ?? []);
+        importers.clear();
+        return [...modules, ...failed];
+      },
+    },
+  };
 }
 
 const REQUIRED = "\0tinynext:required:";

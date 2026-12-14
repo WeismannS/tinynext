@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import path from "node:path";
 
 import preact from "@preact/preset-vite";
@@ -7,7 +6,7 @@ import type { Plugin, PluginOption, UserConfig } from "vite";
 
 import { build } from "./build.js";
 import { rewrites } from "./compat.js";
-import { previewNode, reloader, reloads, serveCss, serveNode, shared } from "./dev.js";
+import { previewNode, reloads, serveCss, serveNode, shared, unresolved } from "./dev.js";
 import { directives } from "./directives.js";
 import { fonts } from "./fonts.js";
 import { images } from "./images.js";
@@ -81,7 +80,6 @@ const fromFiles = new Map<string, string>();
 export default function tinynext(options: Options = {}): PluginOption[] {
   const site = new Site(options);
   const worker = site.workers ? workers(site) : null;
-  let reload: () => void;
   const clientOnly = new Set<string>();
 
   /** A file of app/ that's at a path as it is, such as icon.svg. */
@@ -128,7 +126,13 @@ export default function tinynext(options: Options = {}): PluginOption[] {
             noDiscovery: false,
             ...shared(OURS),
             entries: ["app/**/*.{ts,tsx,js,jsx}", "src/app/**/*.{ts,tsx,js,jsx}"],
-            include: [...PREACT, "preact/devtools", "tinynext > preact-render-to-string"],
+            include: [
+              ...PREACT,
+              "preact/devtools",
+              "tinynext > preact-render-to-string",
+              // Found later, it would be bundled again, with a second Preact.
+              ...(site.workers ? ["tinynext > takumi-js"] : []),
+            ],
           },
         }),
       };
@@ -295,7 +299,7 @@ export default function tinynext(options: Options = {}): PluginOption[] {
     buildEnd(error) {
       if (error || !site.isServer(this.environment.name)) return;
       const isClient = (id: string) =>
-        path.isAbsolute(id) && directiveOf(fs.readFileSync(id.split("?")[0]!, "utf8")) === "client";
+        path.isAbsolute(id) && directiveOf(id.split("?")[0]!) === "client";
       for (const file of clientOnly) {
         // Client components render on the server too, so it's only what they don't import.
         const above = new Set([file].filter((id) => !isClient(id)));
@@ -310,7 +314,6 @@ export default function tinynext(options: Options = {}): PluginOption[] {
     },
     configureServer(server) {
       serveCss(server);
-      reload = reloader(server);
       server.middlewares.use((request, _, next) => {
         const found = findStatic(request.url!);
         if (found) request.url = "/" + encodeURI(found.file);
@@ -323,8 +326,10 @@ export default function tinynext(options: Options = {}): PluginOption[] {
       if (site.server && !site.workers)
         await previewNode(server, path.resolve(site.root, site.outDir));
     },
-    hotUpdate({ type, file, modules }) {
-      const { name, moduleGraph, hot } = this.environment;
+    hotUpdate({ type, file, modules, server }) {
+      const { name, moduleGraph } = this.environment;
+      // As Vite's guide does: the server's code updates itself, and the page reloads.
+      const reload = () => server.environments.client.hot.send({ type: "full-reload" });
       // `serveCss` reads these, which nothing imports, and Vite would reload the page for them.
       if (name === "client")
         return modules.filter(({ url, importers }) => importers.size || !url.endsWith("?direct"));
@@ -340,13 +345,13 @@ export default function tinynext(options: Options = {}): PluginOption[] {
       const inApp = file.startsWith(`${normalizePath(findAppDir(site.root))}/`);
       const isCode = /\.([jt]sx?|mdx)$/.test(file);
       if (isCode ? site.forgetSources() || isNew : isNew && inApp) {
-        for (const id of ["app", "env"]) {
-          const module = moduleGraph.getModuleById(`\0virtual:tinynext/${id}`);
-          if (module) moduleGraph.invalidateModule(module);
-        }
         reload();
-        hot.send({ type: "full-reload" });
-      } else if (reloads(site, modules)) reload();
+        const ours = ["app", "env"].map((id) =>
+          moduleGraph.getModuleById(`\0virtual:tinynext/${id}`),
+        );
+        return [...modules, ...ours.filter((one) => !!one)];
+      }
+      if (reloads(site, modules)) reload();
       return;
     },
   };
@@ -365,9 +370,7 @@ export default function tinynext(options: Options = {}): PluginOption[] {
         const found =
           !id.startsWith("next/") && (await this.resolve(id, importer, { skipSelf: true }));
         const file = found && found.id.split("?")[0]!;
-        return file &&
-          path.isAbsolute(file) &&
-          directiveOf(fs.readFileSync(file, "utf8")) === "server"
+        return file && path.isAbsolute(file) && directiveOf(file) === "server"
           ? { id, external: true }
           : undefined;
       },
@@ -391,6 +394,7 @@ export default function tinynext(options: Options = {}): PluginOption[] {
     scan,
     preload,
     core,
+    unresolved(),
     mdx(site),
     images(site),
     inline(site),
