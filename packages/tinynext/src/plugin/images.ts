@@ -223,6 +223,7 @@ export async function makeImages(texts: string[], every: Set<string>, making: Ma
   await inParallel([...keys], os.availableParallelism(), async (key) => {
     paths.set(key, await write(key));
   });
+  const wide = new RegExp(`(/${assetsDir}/\\S+?\\.(\\d+)(?:\\.\\d+)?\\.${extension}) \\d+w`, "g");
   const same = new RegExp(`(/${assetsDir}/\\S+) (\\d+[wx])(?:, \\1 \\d+[wx])+`, "g");
   return (text: string) => {
     const made = text.replace(
@@ -237,7 +238,7 @@ export async function makeImages(texts: string[], every: Set<string>, making: Ma
       },
     );
     // An image has no more widths than its own.
-    return made.replace(same, "$1 $2");
+    return made.replace(wide, "$1 $2w").replace(same, "$1 $2");
   };
 }
 

@@ -179,7 +179,7 @@ test("images of other sites", async () => {
   expect(html).toContain('src="https://any.example.org/photo.jpg"');
   expect(html).toContain('src="https://any.example.org/photo.jpg?640"');
   // As wide as it is, and no wider.
-  expect(html).toMatch(/wide-\w+\.1000\.avif 1080w" src="\/assets\/wide-\w+\.1000\.avif"/);
+  expect(html).toMatch(/wide-\w+\.1000\.avif 1000w" src="\/assets\/wide-\w+\.1000\.avif"/);
   expect(html).not.toContain("_next/image");
   const file = site.files().find((name) => /photo_one-\w+\.640/.test(name))!;
   const { format, width } = await sharp(site.bytes(file)).metadata();
@@ -239,6 +239,7 @@ import { Client } from "../client";`,
   expect(html).toMatch(
     /sizes="\(max-width: 600px\) 100vw, 10vw" srcset="\/assets\/a_b-\w+\.64\.webp 64w/,
   );
+  expect(html).toMatch(/\.828\.webp 828w, \/assets\/a_b-\w+\.1000\.webp 1000w"/);
   expect(html).toMatch(/width="20" height="10" src="\/assets\/icon-.{8}\.svg"/);
   expect(html).toContain('src="/gone.jpg"');
   expect(html).toMatch(/"srcSet":"\/assets\/a_b-\w+\.32\.webp 1x, \/assets\/a_b-\w+\.64\.webp 2x"/);
