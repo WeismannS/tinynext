@@ -1,7 +1,11 @@
 import { Fragment, h } from "preact";
 
 const STYLE =
-  "body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}";
+  "body{color:#000;background:#fff;margin:0}" +
+  '.next-error{font-family:system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji";height:100vh;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}' +
+  ".next-error-h1{display:inline-block;margin:0 20px 0 0;padding:0 23px 0 0;font-size:24px;font-weight:500;vertical-align:top;line-height:49px;border-right:1px solid rgba(0,0,0,.3)}" +
+  ".next-error h2{display:inline-block;font-size:14px;font-weight:400;line-height:49px;margin:0}" +
+  "@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-color:rgba(255,255,255,.3)}}";
 
 /** Next.js's own 404 page, for a site without `app/not-found`. */
 export default function NotFound() {
@@ -9,49 +13,15 @@ export default function NotFound() {
     Fragment,
     null,
     h("title", null, "404: This page could not be found."),
+    h("style", { dangerouslySetInnerHTML: { __html: STYLE } }),
     h(
       "div",
-      {
-        style: {
-          fontFamily:
-            'system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"',
-          height: "100vh",
-          textAlign: "center",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-        },
-      },
+      { className: "next-error" },
       h(
         "div",
         null,
-        h("style", { dangerouslySetInnerHTML: { __html: STYLE } }),
-        h(
-          "h1",
-          {
-            className: "next-error-h1",
-            style: {
-              display: "inline-block",
-              margin: "0 20px 0 0",
-              padding: "0 23px 0 0",
-              fontSize: 24,
-              fontWeight: 500,
-              verticalAlign: "top",
-              lineHeight: "49px",
-            },
-          },
-          "404",
-        ),
-        h(
-          "div",
-          { style: { display: "inline-block" } },
-          h(
-            "h2",
-            { style: { fontSize: 14, fontWeight: 400, lineHeight: "49px", margin: "0" } },
-            "This page could not be found.",
-          ),
-        ),
+        h("h1", { className: "next-error-h1" }, "404"),
+        h("h2", null, "This page could not be found."),
       ),
     ),
   );
